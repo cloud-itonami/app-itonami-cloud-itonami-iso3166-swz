@@ -1,0 +1,116 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-iso3166-swz
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.swzmarketentrycompliance.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-iso3166-swz")
+  (:iri-base "https://itonami.cloud/ns/swz-market-entry-compliance#")
+
+  (class :swz-market-entry-compliance/ProcurementEligibilityRecord
+    (:extends [:kotoba/Resource])
+    (:implements [:swz-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :swz-market-entry-compliance/entityId)
+    (:required [:swz-market-entry-compliance/entityId :swz-market-entry-compliance/supplierName :swz-market-entry-compliance/registrationNumber :swz-market-entry-compliance/eligibilityStatus :swz-market-entry-compliance/suspensionReason :swz-market-entry-compliance/lastReviewedAt])
+    (:invariant "ProcurementEligibilityRecord.eligibilityStatus == 'eligible' implies CompanyRegistration.registrationStatus == 'active' AND TaxpayerObligati")
+    (:meaning "Enforces that a supplier cannot hold eligible status without a valid company registration and active TIN."))
+
+  (class :swz-market-entry-compliance/CompanyRegistration
+    (:extends [:kotoba/Resource])
+    (:implements [:swz-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :swz-market-entry-compliance/entityId)
+    (:required [:swz-market-entry-compliance/entityId :swz-market-entry-compliance/companyName :swz-market-entry-compliance/registrationDate :swz-market-entry-compliance/registrationStatus :swz-market-entry-compliance/registrationPortal :swz-market-entry-compliance/isForeignEntity])
+    (:invariant "For any two ProcurementPhase records linked to the same governor, phaseOrder must be unique and contiguous from 1")
+    (:meaning "Ensures procurement phases follow the statutory sequence defined by the Public Procurement Act."))
+
+  (class :swz-market-entry-compliance/TaxpayerObligation
+    (:extends [:kotoba/Resource])
+    (:implements [:swz-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :swz-market-entry-compliance/entityId)
+    (:required [:swz-market-entry-compliance/entityId :swz-market-entry-compliance/taxpayerIdNumber :swz-market-entry-compliance/vatRegistrationStatus :swz-market-entry-compliance/taxFilingFrequency :swz-market-entry-compliance/complianceScore :swz-market-entry-compliance/lastFilingDate])
+    (:invariant "StatuteProvision.sourceAuthority must be one of: 'ESPPRA', 'Ministry of Commerce Industry and Trade', 'Eswatini Revenue Service', 'EIPA'")
+    (:meaning "Guarantees that every statute provision cites a verifiable source authority."))
+
+  (class :swz-market-entry-compliance/ProcurementPhase
+    (:extends [:kotoba/Resource])
+    (:implements [:swz-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :swz-market-entry-compliance/entityId)
+    (:required [:swz-market-entry-compliance/entityId :swz-market-entry-compliance/phaseName :swz-market-entry-compliance/phaseOrder :swz-market-entry-compliance/isMandatory :swz-market-entry-compliance/estimatedDurationDays :swz-market-entry-compliance/governingStatute])
+    (:invariant "ComplianceGovernor.isOperational == true implies all linked CompanyRegistration records have registrationStatus == 'active'")
+    (:meaning "Prevents the compliance governor from running against incomplete registration data."))
+
+  (class :swz-market-entry-compliance/StatuteProvision
+    (:extends [:kotoba/Resource])
+    (:implements [:swz-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :swz-market-entry-compliance/entityId)
+    (:required [:swz-market-entry-compliance/entityId :swz-market-entry-compliance/provisionNumber :swz-market-entry-compliance/provisionText :swz-market-entry-compliance/sourceAuthority :swz-market-entry-compliance/effectiveDate :swz-market-entry-compliance/isAmended])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A specific provision or clause within a governing statute such as the Public Procurement Act No. 7 of 2011."))
+
+  (class :swz-market-entry-compliance/ComplianceGovernor
+    (:extends [:kotoba/Resource])
+    (:implements [:swz-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :swz-market-entry-compliance/entityId)
+    (:required [:swz-market-entry-compliance/entityId :swz-market-entry-compliance/governorName :swz-market-entry-compliance/iso3166Code :swz-market-entry-compliance/activePhaseCount :swz-market-entry-compliance/lastRunAt :swz-market-entry-compliance/isOperational])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "The governance actor that orchestrates market-entry compliance checks across ESPPRA, ERS, and the Registrar of Companies."))
+
+  (relation :swz-market-entry-compliance/supplierEligibilityForRegistration
+    (:from :swz-market-entry-compliance/ProcurementEligibilityRecord)
+    (:to :swz-market-entry-compliance/CompanyRegistration)
+    (:foreign-key :swz-market-entry-compliance/entityId))
+
+  (relation :swz-market-entry-compliance/registrationTaxObligation
+    (:from :swz-market-entry-compliance/CompanyRegistration)
+    (:to :swz-market-entry-compliance/TaxpayerObligation)
+    (:foreign-key :swz-market-entry-compliance/entityId))
+
+  (relation :swz-market-entry-compliance/phaseGoverningProvision
+    (:from :swz-market-entry-compliance/ProcurementPhase)
+    (:to :swz-market-entry-compliance/StatuteProvision)
+    (:foreign-key :swz-market-entry-compliance/entityId))
+
+  (relation :swz-market-entry-compliance/governorOverseesPhases
+    (:from :swz-market-entry-compliance/ComplianceGovernor)
+    (:to :swz-market-entry-compliance/ProcurementPhase)
+    (:foreign-key :swz-market-entry-compliance/entityId))
+
+  (relation :swz-market-entry-compliance/governorMonitorsEligibility
+    (:from :swz-market-entry-compliance/ComplianceGovernor)
+    (:to :swz-market-entry-compliance/ProcurementEligibilityRecord)
+    (:foreign-key :swz-market-entry-compliance/entityId))
+
+  (action :swz-market-entry-compliance/verify-supplier-eligibility
+    (:target :swz-market-entry-compliance/ProcurementEligibilityRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Re-evaluates a supplier's eligibility against ESPPRA criteria and updates the eligibility status."))
+
+  (action :swz-market-entry-compliance/register-company
+    (:target :swz-market-entry-compliance/CompanyRegistration)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Initiates or completes a company registration via the Government Online Services portal."))
+
+  (action :swz-market-entry-compliance/file-tax-return
+    (:target :swz-market-entry-compliance/TaxpayerObligation)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Records a tax filing event and updates the compliance score and last filing date."))
+
+  (action :swz-market-entry-compliance/advance-procurement-phase
+    (:target :swz-market-entry-compliance/ProcurementPhase)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Transitions a procurement process to the next phase in the lifecycle."))
+
+  (action :swz-market-entry-compliance/run-compliance-governor
+    (:target :swz-market-entry-compliance/ComplianceGovernor)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Executes the market-entry compliance governor to audit all active registrations and eligibility records."))
+
+)
