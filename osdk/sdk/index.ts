@@ -1,22 +1,16 @@
-export {
-  advanceProcurementPhase,
-  fileTaxReturn,
-  registerCompany,
-  runComplianceGovernor,
-  verifySupplierEligibility,
-} from './ontology/actions.js';
+export { confirmTaxonomyScheme, recordCrosswalkEdge, registerConceptNode } from './ontology/actions.js';
 export * as $Actions from './ontology/actions.js';
 export {} from './ontology/agents.js';
 export * as $Agents from './ontology/agents.js';
 export { DomainGovernedArtifact } from './ontology/interfaces.js';
 export * as $Interfaces from './ontology/interfaces.js';
 export {
-  CompanyRegistration,
-  ComplianceGovernor,
-  ProcurementEligibilityRecord,
-  ProcurementPhase,
-  StatuteProvision,
-  TaxpayerObligation,
+  RepositoryAnchor,
+  Iso3166SwzConceptNode,
+  Iso3166SwzCrosswalkEdge,
+  Iso3166SwzReceipt,
+  Iso3166SwzSchemeEntry,
+  BunruiTaikeiScheme,
 } from './ontology/objects.js';
 export * as $Objects from './ontology/objects.js';
 export {} from './ontology/queries.js';
